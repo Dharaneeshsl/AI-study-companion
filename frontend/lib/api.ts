@@ -78,7 +78,7 @@ export interface StudyPlanResponse {
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-import { getToken } from "./auth";
+import { getToken, removeToken } from "./auth";
 
 export interface LoginPayload {
   username: string;
@@ -105,6 +105,13 @@ function getAuthHeaders() {
 }
 
 async function handleResponse<T>(response: Response): Promise<T> {
+  if (response.status === 401 && typeof window !== "undefined" && getToken()) {
+    // Session expired or the account is no longer valid: sign out and go to login.
+    removeToken();
+    window.dispatchEvent(new Event("auth-change"));
+    window.location.assign("/login");
+    throw new Error("Your session has expired. Please log in again.");
+  }
   if (!response.ok) {
     const text = await response.text();
     let errorMsg = text;

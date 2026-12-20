@@ -15,7 +15,7 @@ from database import database
 logger = logging.getLogger("hindsight")
 load_project_env()
 
-HINDSIGHT_BASE_URL = os.getenv("HINDSIGHT_BASE_URL", "https://hindsight.vectorize.io")
+HINDSIGHT_BASE_URL = os.getenv("HINDSIGHT_BASE_URL", "")
 HINDSIGHT_API_KEY = os.getenv("HINDSIGHT_API_KEY", "")
 HINDSIGHT_PIPELINE_ID = os.getenv("HINDSIGHT_PIPELINE_ID", "")
 

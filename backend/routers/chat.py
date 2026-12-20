@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import datetime, timezone
 from typing import Tuple
@@ -13,6 +14,7 @@ from services.hindsight import (
     get_memory,
     parse_memory,
     parse_memory_list,
+    record_study_activity,
     save_memory,
     serialize_memory,
     serialize_memory_list,
@@ -52,17 +54,16 @@ async def chat(request: ChatRequest, current_user=Depends(get_current_user)) -> 
     try:
         user_id = current_user["user_id"]
         memory = await get_memory(user_id)
-        raw = call_groq(_build_system_prompt(memory), request.message)
+        raw = await asyncio.to_thread(call_groq, _build_system_prompt(memory), request.message)
         reply, insight = _parse_reply(raw)
 
-        timestamp = datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+        timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
         mem_dict = parse_memory(memory)
-        mem_dict["Last session"] = timestamp
+        record_study_activity(mem_dict, timestamp)
 
-        current_topics = parse_memory_list(mem_dict["Student weak topics"])
-        cleaned_topics = [*current_topics, insight][-3:]
-        mem_dict["Student weak topics"] = serialize_memory_list(cleaned_topics)
+        current_insights = parse_memory_list(mem_dict["Learning insights"])
+        mem_dict["Learning insights"] = serialize_memory_list([*current_insights, insight][-5:])
 
         updated_memory = serialize_memory(mem_dict)
         await save_memory(user_id, updated_memory)

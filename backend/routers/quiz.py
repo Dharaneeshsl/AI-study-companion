@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import re
@@ -21,11 +22,11 @@ from services.hindsight import (
     get_memory,
     parse_memory,
     parse_memory_list,
+    record_study_activity,
     save_memory,
     serialize_memory,
     serialize_memory_list,
 )
-from core.security import get_current_user
 
 
 logger = logging.getLogger("router.quiz")
@@ -85,6 +86,12 @@ async def generate_quiz(
     try:
         user_id = current_user["user_id"]
         memory = await get_memory(user_id)
+        raw = await asyncio.to_thread(
+            call_groq,
+            _build_quiz_prompt(memory, request.subject),
+            f"Create a 5-question multiple-choice quiz on {request.subject}. "
+            "Each question needs exactly 4 options and the answer must exactly match one option.",
+        )
         try:
             data = _extract_json(raw)
             questions_raw = data.get("questions", [])
@@ -126,9 +133,9 @@ async def submit_quiz(
 
         user_id = current_user["user_id"]
         memory = await get_memory(user_id)
-        timestamp = datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+        timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
         mem_dict = parse_memory(memory)
-        mem_dict["Last session"] = timestamp
+        record_study_activity(mem_dict, timestamp)
 
         if mistakes:
             existing_mistakes = parse_memory_list(mem_dict["Recent mistakes"])
@@ -142,7 +149,7 @@ async def submit_quiz(
         updated_memory = serialize_memory(mem_dict)
         await save_memory(user_id, updated_memory)
 
-        return QuizResult(score=score, total=total, feedback=feedback)
+        return QuizResult(score=score, total=len(request.answers), feedback=feedback)
     except Exception as exc:
         logger.exception("Quiz submission failed: %s", exc)
         raise HTTPException(status_code=500, detail="Quiz submission failed") from exc

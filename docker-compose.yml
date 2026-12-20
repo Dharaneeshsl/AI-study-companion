@@ -30,10 +30,10 @@ services:
       - DATABASE_NAME=studycompanion
       # Hindsight API URL inside docker network
       - HINDSIGHT_BASE_URL=http://hindsight:8888
-    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
     depends_on:
+      # Hindsight is optional: the backend falls back to MongoDB when it is unreachable.
       hindsight:
-        condition: service_healthy
+        condition: service_started
       mongo:
         condition: service_started
     networks:

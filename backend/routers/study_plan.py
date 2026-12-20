@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
@@ -157,7 +158,7 @@ async def generate_plan(
         memory = await get_memory(user_id)
         system_prompt = _build_plan_prompt(memory)
         logger.info("Calling Groq for study plan user_id=%s", user_id)
-        raw = call_groq(system_prompt, "Create a weekly study plan.")
+        raw = await asyncio.to_thread(call_groq, system_prompt, "Create a weekly study plan.")
         try:
             data = _extract_json(raw)
             plan_raw = data.get("plan", [])
@@ -170,4 +171,4 @@ async def generate_plan(
         return StudyPlanResponse(plan=plan)
     except Exception as exc:
         logger.exception("Study plan generation failed: %s", exc)
-        raise HTTPException(status_code=500, detail="Study plan generation failed")
+        raise HTTPException(status_code=500, detail="Study plan generation failed") from exc
