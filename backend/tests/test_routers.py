@@ -48,6 +48,12 @@ class RouterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(parse_list_value(memory["Student weak topics"]), [])
         self.assertEqual(memory["Study streak"], "1 days")
 
+    def test_chat_insight_drops_echoed_memory_context(self):
+        reply, insight = chat_router._parse_reply(
+            "REPLY:\nAnswer\n\nINSIGHT:\nUses examples\n\nMEMORY CONTEXT:\nStudy streak: 1 days"
+        )
+        self.assertEqual((reply, insight), ("Answer", "Uses examples"))
+
     async def test_quiz_generate_uses_groq_questions(self):
         with patch.object(quiz_router, "get_memory", AsyncMock(return_value=DEFAULT_MEMORY)), \
                 patch.object(quiz_router, "call_groq", return_value=QUIZ_JSON) as groq:

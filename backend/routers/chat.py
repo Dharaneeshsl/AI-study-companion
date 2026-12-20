@@ -45,7 +45,10 @@ def _parse_reply(content: str) -> Tuple[str, str]:
     if "REPLY:" in content and "INSIGHT:" in content:
         reply_part = content.split("REPLY:", 1)[1]
         reply_text, insight_part = reply_part.split("INSIGHT:", 1)
-        return reply_text.strip(), insight_part.strip()
+        # Models sometimes echo the prompt's MEMORY CONTEXT after the insight; drop it.
+        insight = insight_part.split("MEMORY CONTEXT:", 1)[0].strip()
+        insight = " ".join(insight.split())[:300]
+        return reply_text.strip(), insight or "Student engaged in chat."
     return content.strip(), "Student engaged in chat; no specific weakness identified."
 
 
